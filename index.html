@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Cyberpunk Retro Casino - 3-in-1 Game Hub</title>
+<style>
+  body { background: #090a0f; color: #00f3ff; font-family: 'Courier New', monospace; margin: 0; padding: 20px; text-align: center; }
+  h1 { color: #ff007f; text-shadow: 0 0 12px #ff007f; margin-bottom: 5px; }
+  .sub { color: #a0a0ff; margin-bottom: 20px; font-size: 14px; }
+  .bar { margin-bottom: 20px; }
+  input, button { background: #121526; color: #00f3ff; border: 1px solid #00f3ff; padding: 10px 16px; font-family: inherit; cursor: pointer; border-radius: 4px; margin: 4px; }
+  button:hover { background: #00f3ff; color: #090a0f; box-shadow: 0 0 10px #00f3ff; font-weight: bold; }
+  .active-tab { background: #ff007f; color: #fff; border-color: #ff007f; box-shadow: 0 0 12px #ff007f; }
+  .container { display: flex; flex-wrap: wrap; justify-content: center; gap: 20px; max-width: 1100px; margin: auto; }
+  .panel { background: #111424; border: 1px solid #ff007f; box-shadow: 0 0 15px rgba(255,0,127,0.25); padding: 20px; border-radius: 8px; }
+  .game-box { flex: 2; min-width: 340px; }
+  .side-box { flex: 1; min-width: 280px; text-align: left; }
+  canvas { background: #05060a; border: 2px solid #00f3ff; display: block; margin: 10px auto; }
+  .ttt-grid { display: grid; grid-template-columns: repeat(3, 80px); gap: 8px; justify-content: center; margin: 15px auto; }
+  .ttt-cell { width: 80px; height: 80px; font-size: 32px; font-weight: bold; display: flex; align-items: center; justify-content: center; background: #05060a; border: 1px solid #00f3ff; cursor: pointer; }
+  .ttt-cell:hover { background: #1a1f3c; }
+  table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+  th, td { border-bottom: 1px solid #2b2f55; padding: 8px; text-align: left; }
+  th { color: #ff007f; }
+  .log-item { font-size: 13px; color: #b8ff9f; border-left: 2px solid #00f3ff; padding-left: 8px; margin: 6px 0; }
+</style>
+</head>
+<body>
+
+<h1>⚡ CYBERPUNK RETRO CASINO ⚡</h1>
+<div class="sub">3-in-1 Game Hub | DS Engine: Doubly Linked List + Queue + Stack + 2D Array</div>
+
+<div class="bar">
+  <input type="text" id="playerName" value="CyberRunner" placeholder="Enter Hacker Alias">
+  <button class="active-tab" id="tab1" onclick="switchGame(1)">1. Cyber Snake (Queue)</button>
+  <button id="tab2" onclick="switchGame(2)">2. Cyber Duel (RPS)</button>
+  <button id="tab3" onclick="switchGame(3)">3. Neon Tic-Tac-Toe (2D Array)</button>
+</div>
+
+<div class="container">
+  <!-- GAME ARENA -->
+  <div class="panel game-box">
+    <!-- GAME 1: SNAKE -->
+    <div id="game1">
+      <h3>🐍 CYBER SNAKE (Queue Enqueue/Dequeue)</h3>
+      <p>Use <b>Arrow Keys</b> to eat neon nodes (+20 pts each). <button onclick="startSnake()">Start / Reset Snake</button></p>
+      <canvas id="snakeCanvas" width="320" height="320"></canvas>
+    </div>
+
+    <!-- GAME 2: RPS -->
+    <div id="game2" style="display:none;">
+      <h3>⚔️ CYBER DUEL (Stone - Paper - Scissors)</h3>
+      <p>Choose your weapon against Rogue AI (+50 pts on Win):</p>
+      <button onclick="playRPS('Stone')">🪨 Stone</button>
+      <button onclick="playRPS('Paper')">📄 Paper</button>
+      <button onclick="playRPS('Scissors')">✂️ Scissors</button>
+      <h3 id="rpsResult" style="color:#ff007f; margin-top:25px;">Make your move!</h3>
+    </div>
+
+    <!-- GAME 3: TIC TAC TOE -->
+    <div id="game3" style="display:none;">
+      <h3>❌⭕ NEON TIC-TAC-TOE (3x3 2D Array)</h3>
+      <p>Click any box to place <b>X</b> (+60 pts on Win). <button onclick="resetTTT()">Reset Grid</button></p>
+      <div class="ttt-grid" id="tttGrid"></div>
+      <h3 id="tttStatus" style="color:#00f3ff;">Your Turn (X)</h3>
+    </div>
+  </div>
+
+  <!-- LEADERBOARD & STACK HISTORY -->
+  <div class="panel side-box">
+    <h3 style="color:#ff007f; margin-top:0;">🏆 LIVE LEADERBOARD (Linked List)</h3>
+    <table>
+      <thead><tr><th>Rank</th><th>Alias</th><th>Score</th></tr></thead>
+      <tbody id="lbBody"></tbody>
+    </table>
+
+    <h3 style="color:#00f3ff; margin-top:25px;">📜 RECENT HISTORY (Stack LIFO)</h3>
+    <div id="historyBox"></div>
+  </div>
+</div>
+
+<script>
+// DATA STRUCTURES IN JS MIRRORING C BACKEND
+let leaderboard = JSON.parse(localStorage.getItem('cyberLB')) || [
+  { name: "KAJAL GOLA", score: 180 },
+  { name: "RAJ MISHRA", score: 120 }
+];
+let historyStack = [];
+
+function addPoints(pts, gameName) {
+  let name = document.getElementById('playerName').value.trim() || "Guest";
+  let found = leaderboard.find(p => p.name.toLowerCase() === name.toLowerCase());
+  if (found) found.score += pts;
+  else leaderboard.push({ name: name, score: pts });
+
+  // Bubble Sort (Descending)
+  for (let i = 0; i < leaderboard.length; i++) {
+    for (let j = 0; j < leaderboard.length - i - 1; j++) {
+      if (leaderboard[j].score < leaderboard[j+1].score) {
+        [leaderboard[j], leaderboard[j+1]] = [leaderboard[j+1], leaderboard[j]];
+      }
+    }
+  }
+  localStorage.setItem('cyberLB', JSON.stringify(leaderboard));
+
+  // Stack Push (Max 5)
+  historyStack.push(`${name} won +${pts} in ${gameName}`);
+  if (historyStack.length > 5) historyStack.shift();
+  renderUI();
+}
+
+function renderUI() {
+  document.getElementById('lbBody').innerHTML = leaderboard.map((p, i) =>
+    `<tr><td>#${i+1}</td><td>${p.name}</td><td>${p.score}</td></tr>`
+  ).join('');
+  document.getElementById('historyBox').innerHTML = [...historyStack].reverse().map(item =>
+    `<div class="log-item">${item}</div>`
+  ).join('') || "<div class='log-item'>No matches yet...</div>";
+}
+
+function switchGame(n) {
+  [1,2,3].forEach(i => {
+    document.getElementById('game'+i).style.display = (i===n) ? 'block' : 'none';
+    document.getElementById('tab'+i).className = (i===n) ? 'active-tab' : '';
+  });
+}
+
+// GAME 1: SNAKE (QUEUE)
+let snake, food, dx, dy, snakeLoop;
+const ctx = document.getElementById('snakeCanvas').getContext('2d');
+function startSnake() {
+  clearInterval(snakeLoop);
+  snake = [{x: 160, y: 160}];
+  food = {x: 80, y: 80};
+  dx = 20; dy = 0;
+  snakeLoop = setInterval(drawSnake, 130);
+}
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowUp' && dy === 0) { dx = 0; dy = -20; }
+  if (e.key === 'ArrowDown' && dy === 0) { dx = 0; dy = 20; }
+  if (e.key === 'ArrowLeft' && dx === 0) { dx = -20; dy = 0; }
+  if (e.key === 'ArrowRight' && dx === 0) { dx = 20; dy = 0; }
+});
+function drawSnake() {
+  let head = {x: snake[0].x + dx, y: snake[0].y + dy};
+  if (head.x < 0 || head.x >= 320 || head.y < 0 || head.y >= 320 || snake.some(s => s.x===head.x && s.y===head.y)) {
+    clearInterval(snakeLoop);
+    ctx.fillStyle = "#ff007f"; ctx.font = "20px Courier New";
+    ctx.fillText("SYSTEM CRASH! Click Start", 20, 160);
+    return;
+  }
+  snake.unshift(head); // Enqueue
+  if (head.x === food.x && head.y === food.y) {
+    addPoints(20, "Cyber Snake");
+    food = {x: Math.floor(Math.random()*16)*20, y: Math.floor(Math.random()*16)*20};
+  } else {
+    snake.pop(); // Dequeue
+  }
+  ctx.fillStyle = "#05060a"; ctx.fillRect(0, 0, 320, 320);
+  ctx.fillStyle = "#ff007f"; ctx.fillRect(food.x, food.y, 18, 18);
+  ctx.fillStyle = "#00f3ff"; snake.forEach(s => ctx.fillRect(s.x, s.y, 18, 18));
+}
+
+// GAME 2: RPS
+function playRPS(user) {
+  const opts = ['Stone', 'Paper', 'Scissors'];
+  const ai = opts[Math.floor(Math.random()*3)];
+  if (user === ai) {
+    document.getElementById('rpsResult').innerText = `Draw! Both chose ${ai} (+10 pts)`;
+    addPoints(10, "Cyber Duel");
+  } else if ((user==='Stone'&&ai==='Scissors')||(user==='Paper'&&ai==='Stone')||(user==='Scissors'&&ai==='Paper')) {
+    document.getElementById('rpsResult').innerText = `YOU WIN! ${user} beats ${ai} (+50 pts)`;
+    addPoints(50, "Cyber Duel");
+  } else {
+    document.getElementById('rpsResult').innerText = `AI WINS! ${ai} beats ${user} (+0 pts)`;
+  }
+}
+
+// GAME 3: TIC TAC TOE (2D ARRAY)
+let board = [['','',''],['','',''],['','','']], tttOver = false;
+function resetTTT() {
+  board = [['','',''],['','',''],['','','']]; tttOver = false;
+  document.getElementById('tttStatus').innerText = "Your Turn (X)";
+  renderTTT();
+}
+function renderTTT() {
+  const grid = document.getElementById('tttGrid'); grid.innerHTML = '';
+  for (let r=0; r<3; r++) for (let c=0; c<3; c++) {
+    let cell = document.createElement('div');
+    cell.className = 'ttt-cell'; cell.innerText = board[r][c];
+    cell.onclick = () => moveTTT(r, c);
+    grid.appendChild(cell);
+  }
+}
+function checkWin(p) {
+  for (let i=0; i<3; i++) {
+    if (board[i][0]===p && board[i][1]===p && board[i][2]===p) return true;
+    if (board[0][i]===p && board[1][i]===p && board[2][i]===p) return true;
+  }
+  return (board[0][0]===p && board[1][1]===p && board[2][2]===p) || (board[0][2]===p && board[1][1]===p && board[2][0]===p);
+}
+function moveTTT(r, c) {
+  if (tttOver || board[r][c] !== '') return;
+  board[r][c] = 'X';
+  if (checkWin('X')) { document.getElementById('tttStatus').innerText = "BINGO! YOU WIN (+60 pts)"; addPoints(60, "Tic-Tac-Toe"); tttOver = true; renderTTT(); return; }
+  let empty = [];
+  for (let i=0; i<3; i++) for (let j=0; j<3; j++) if (board[i][j]==='') empty.push([i,j]);
+  if (empty.length === 0) { document.getElementById('tttStatus').innerText = "DRAW (+15 pts)"; addPoints(15, "Tic-Tac-Toe"); tttOver = true; renderTTT(); return; }
+  let [ar, ac] = empty[Math.floor(Math.random()*empty.length)];
+  board[ar][ac] = 'O';
+  if (checkWin('O')) { document.getElementById('tttStatus').innerText = "AI WINS!"; tttOver = true; }
+  renderTTT();
+}
+
+renderUI(); resetTTT(); startSnake();
+</script>
+</body>
+</html>
