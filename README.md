@@ -2,7 +2,7 @@
 
 **Play • Compete • Visualize • Master Data Structures**
 
-🌐 **Live Web Arena:** [Play Cyberpunk Retro Casino Online](https://github.io)
+🌐 **Live Web Arena:** [Play Cyberpunk Retro Casino Online](https://kajalgola099.github.io/Cyberpunk_Retro_Casino/)
 
 A dual-interface Data Structures project built with **C Programming** (console engine) and **HTML5/CSS3/JavaScript** (interactive neon Cyberpunk web arena) to demonstrate real-world DSA concepts through classic arcade games.
 
